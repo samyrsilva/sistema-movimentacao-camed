@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Movimentação de Beneficiários - Camed</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .cards-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .card-header {
+            padding: 20px;
+            font-size: 1.3em;
+            font-weight: bold;
+            color: white;
+            text-align: center;
+        }
+
+        .card-header.inclusao {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        }
+
+        .card-header.cancelamento {
+            background: linear-gradient(135deg, #f56565 0%, #c53030 100%);
+        }
+
+        .card-body {
+            padding: 25px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #555;
+            font-size: 0.9em;
+        }
+
+        .form-group label .required {
+            color: red;
+        }
+
+        .form-group input, .form-group select {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 0.9em;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .beneficiario-list {
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .beneficiario-item {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .beneficiario-info {
+            flex: 1;
+            font-size: 0.9em;
+        }
+
+        .beneficiario-info strong {
+            color: #667eea;
+        }
+
+        .btn-remove {
+            background: #f56565;
+            color: white;
+            border: none;
+            padding: 5px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8em;
+        }
+
+        .btn-edit {
+            background: #4299e1;
+            color: white;
+            border: none;
+            padding: 5px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8em;
+            margin-right: 5px;
+        }
+
+        .btn-add {
+            background: #48bb78;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn-xml {
+            flex: 1;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-xml:hover {
+            transform: translateY(-2px);
+        }
+
+        .response-area {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .response-area h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .response-content {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8em;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .success {
+            border-left: 4px solid #48bb78;
+        }
+
+        .error {
+            border-left: 4px solid #f56565;
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 12px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            font-size: 0.85em;
+        }
+
+        .xml-preview {
+            margin-top: 20px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .xml-preview-header {
+            background: #e2e8f0;
+            padding: 10px 15px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .copy-btn, .download-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 5px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8em;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+        }
+
+        @media (max-width: 900px) {
+            .cards-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 Sistema de Movimentação de Beneficiários</h1>
+            <p>Intercâmbio Online - Camed | Inclusão e Cancelamento de Beneficiários</p>
+        </div>
+
+        <div class="cards-container">
+            <!-- Card de INCLUSÃO -->
+            <div class="card">
+                <div class="card-header inclusao">
+                    ➕ INCLUIR BENEFICIÁRIO
+                </div>
+                <div class="card-body">
+                    <div class="info-box">
+                        📌 XML gerado no formato: <strong>&lt;RemessaLote&gt;</strong> com TipoLote = <strong>ADESAO</strong>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Empresa <span class="required">*</span></label>
+                        <input type="text" id="empresaInclusao" placeholder="Código da empresa" value="99999999999999">
+                    </div>
+                    <div class="form-group">
+                        <label>Contrato <span class="required">*</span></label>
+                        <input type="text" id="contratoInclusao" placeholder="Número do contrato" value="999999">
+                    </div>
+
+                    <div class="beneficiario-list" id="listaInclusao"></div>
+
+                    <button class="btn-add" onclick="abrirModalInclusao()">+ Adicionar Beneficiário</button>
+
+                    <div class="btn-group">
+                        <button class="btn-xml" onclick="gerarXMLInclusao()">📄 Gerar XML</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card de CANCELAMENTO/EXCLUSÃO -->
+            <div class="card">
+                <div class="card-header cancelamento">
+                    ❌ CANCELAR BENEFICIÁRIO
+                </div>
+                <div class="card-body">
+                    <div class="info-box">
+                        📌 XML gerado no formato: <strong>&lt;RemessaLote&gt;</strong> com TipoLote = <strong>CANCELAMENTO</strong>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Empresa <span class="required">*</span></label>
+                        <input type="text" id="empresaCancelamento" placeholder="Código da empresa" value="99999990000122">
+                    </div>
+                    <div class="form-group">
+                        <label>Contrato <span class="required">*</span></label>
+                        <input type="text" id="contratoCancelamento" placeholder="Número do contrato" value="999999">
+                    </div>
+
+                    <div class="beneficiario-list" id="listaCancelamento"></div>
+
+                    <button class="btn-add" onclick="abrirModalCancelamento()">+ Adicionar Cancelamento</button>
+
+                    <div class="btn-group">
+                        <button class="btn-xml" onclick="gerarXMLCancelamento()">📄 Gerar XML</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Área de Visualização do XML -->
+        <div class="response-area">
+            <h3>📄 XML Gerado</h3>
+            <div class="xml-preview">
+                <div class="xml-preview-header">
+                    <span>📋 Conteúdo do XML (formato Camed)</span>
+                    <div>
+                        <button class="copy-btn" onclick="copiarXML()">📋 Copiar</button>
+                        <button class="download-btn" onclick="baixarXML()">💾 Baixar</button>
+                    </div>
+                </div>
+                <div id="xmlPreviewContent" class="response-content">
+                    Nenhum XML gerado ainda. Clique em "Gerar XML" em um dos cards acima.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Inclusão de Beneficiário -->
+    <div id="modalInclusao" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
+        <div style="background: white; border-radius: 20px; padding: 25px; max-width: 700px; width: 90%; max-height: 85vh; overflow-y: auto;">
+            <h2 style="margin-bottom: 20px; color: #38a169;">➕ Incluir Beneficiário</h2>
+            <div id="modalInclusaoForm"></div>
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button onclick="salvarBeneficiarioInclusao()" style="flex:1; background: #48bb78; color: white; padding: 10px; border: none; border-radius: 8px; cursor: pointer;">Salvar</button>
+                <button onclick="fecharModal('modalInclusao')" style="flex:1; background: #ccc; color: #333; padding: 10px; border: none; border-radius: 8px; cursor: pointer;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Cancelamento -->
+    <div id="modalCancelamento" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
+        <div style="background: white; border-radius: 20px; padding: 25px; max-width: 500px; width: 90%;">
+            <h2 style="margin-bottom: 20px; color: #c53030;">❌ Cancelar Beneficiário</h2>
+            <div id="modalCancelamentoForm"></div>
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button onclick="salvarBeneficiarioCancelamento()" style="flex:1; background: #f56565; color: white; padding: 10px; border: none; border-radius: 8px; cursor: pointer;">Salvar</button>
+                <button onclick="fecharModal('modalCancelamento')" style="flex:1; background: #ccc; color: #333; padding: 10px; border: none; border-radius: 8px; cursor: pointer;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dados
+        let beneficiariosInclusao = [];
+        let beneficiariosCancelamento = [];
+        let editIndexInclusao = null;
+        let editIndexCancelamento = null;
+        let ultimoXML = '';
+        let ultimoTipo = '';
+
+        // Funções auxiliares
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text).replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+
+        function formatarDataXML(data) {
+            if (!data) return '';
+            return data;
+        }
+
+        // ==================== INCLUSÃO ====================
+        function renderizarListaInclusao() {
+            const container = document.getElementById('listaInclusao');
+            if (!container) return;
+            
+            if (beneficiariosInclusao.length === 0) {
+                container.innerHTML = '<div class="empty-message">Nenhum beneficiário adicionado</div>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            beneficiariosInclusao.forEach((ben, idx) => {
+                const div = document.createElement('div');
+                div.className = 'beneficiario-item';
+                div.innerHTML = `
+                    <div class="beneficiario-info">
+                        <strong>${idx + 1}</strong><br>
+                        👤 Nome: ${ben.Nome || '<span style="color:#999;">não informado</span>'}<br>
+                        📄 CPF: ${ben.CPF || '<span style="color:#999;">não informado</span>'}<br>
+                        🏷️ Tipo: ${ben.Tipo_Dependente || 'CONVENIADO'} | 👑 Titular: ${ben.Titular || 'NAO'}
+                    </div>
+                    <div>
+                        <button class="btn-edit" onclick="editarBeneficiarioInclusao(${idx})">✏️</button>
+                        <button class="btn-remove" onclick="removerBeneficiarioInclusao(${idx})">🗑️</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function abrirModalInclusao() {
+            editIndexInclusao = null;
+            const modalForm = document.getElementById('modalInclusaoForm');
+            modalForm.innerHTML = `
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="form-group">
+                        <label>Nome Completo *</label>
+                        <input type="text" id="incNome" style="width:100%">
+                    </div>
+                    <div class="form-group">
+                        <label>CPF *</label>
+                        <input type="text" id="incCPF" placeholder="Somente números">
+                    </div>
+                    <div class="form-group">
+                        <label>CPF do Titular</label>
+                        <input type="text" id="incCPFTitular" placeholder="Somente números">
+                    </div>
+                    <div class="form-group">
+                        <label>Data de Nascimento</label>
+                        <input type="date" id="incDataNascimento">
+                    </div>
+                    <div class="form-group">
+                        <label>Sexo</label>
+                        <select id="incSexo">
+                            <option value="MASCULINO">Masculino</option>
+                            <option value="FEMININO">Feminino</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Tipo de Dependente</label>
+                        <select id="incTipoDependente">
+                            <option value="CONJUGE">Cônjuge</option>
+                            <option value="COMPANHEIRO_COMPANHEIRA">Companheiro(a)</option>
+                            <option value="GENITOR_GENITORA">Genitor(a)</option>
+                            <option value="OUTROS">Outros</option>
+                            <option value="CONVENIADO">Conveniado</option>
+                            <option value="FILHO">Filho(a)</option>
+                            <option value="FILHA">Filha</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Titular</label>
+                        <select id="incTitular">
+                            <option value="SIM">Sim</option>
+                            <option value="NAO">Não</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Acomodação</label>
+                        <select id="incAcomodacao">
+                            <option value="APARTAMENTO">Apartamento</option>
+                            <option value="ENFERMARIA">Enfermaria</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Plano Odontológico</label>
+                        <select id="incOdonto">
+                            <option value="SIM">Sim</option>
+                            <option value="NAO">Não</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Cumpre Carência</label>
+                        <select id="incCumpreCarencia">
+                            <option value="SIM">Sim</option>
+                            <option value="NAO">Não</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Estado Civil</label>
+                        <select id="incEstadoCivil">
+                            <option value="SOLTEIRO_SOLTEIRA">Solteiro(a)</option>
+                            <option value="CASADO_CASADA">Casado(a)</option>
+                            <option value="VIUVO_VIUVA">Viúvo(a)</option>
+                            <option value="DIVORCIADO_DIVORCIADA">Divorciado(a)</option>
+                            <option value="SEPARADO_SEPARADA_JUDICIALMENTE">Separado(a) judicialmente</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Nome da Mãe</label>
+                        <input type="text" id="incNomeMae">
+                    </div>
+                    <div class="form-group">
+                        <label>Cartão Nacional</label>
+                        <input type="text" id="incCartaoNacional">
+                    </div>
+                    <div class="form-group">
+                        <label>Carteira do Beneficiário</label>
+                        <input type="text" id="incCarteira">
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="incEmail">
+                    </div>
+                    <div class="form-group">
+                        <label>Celular</label>
+                        <input type="text" id="incCelular">
+                    </div>
+                    <div class="form-group">
+                        <label>Lotação</label>
+                        <input type="text" id="incLotacao" value="1">
+                    </div>
+                </div>
+            `;
+            document.getElementById('modalInclusao').style.display = 'flex';
+        }
+
+        function editarBeneficiarioInclusao(idx) {
+            editIndexInclusao = idx;
+            const ben = beneficiariosInclusao[idx];
+            abrirModalInclusao();
+            setTimeout(() => {
+                if (document.getElementById('incNome')) document.getElementById('incNome').value = ben.Nome || '';
+                if (document.getElementById('incCPF')) document.getElementById('incCPF').value = ben.CPF || '';
+                if (document.getElementById('incCPFTitular')) document.getElementById('incCPFTitular').value = ben.CPFTitular || '';
+                if (document.getElementById('incDataNascimento')) document.getElementById('incDataNascimento').value = ben.Data_Nascimento || '';
+                if (document.getElementById('incSexo')) document.getElementById('incSexo').value = ben.Sexo || 'FEMININO';
+                if (document.getElementById('incTipoDependente')) document.getElementById('incTipoDependente').value = ben.Tipo_Dependente || 'CONVENIADO';
+                if (document.getElementById('incTitular')) document.getElementById('incTitular').value = ben.Titular || 'NAO';
+                if (document.getElementById('incAcomodacao')) document.getElementById('incAcomodacao').value = ben.Acomodacao || 'APARTAMENTO';
+                if (document.getElementById('incOdonto')) document.getElementById('incOdonto').value = ben.Odonto || 'NAO';
+                if (document.getElementById('incCumpreCarencia')) document.getElementById('incCumpreCarencia').value = ben.Cumpre_Carencia || 'SIM';
+                if (document.getElementById('incEstadoCivil')) document.getElementById('incEstadoCivil').value = ben.Estado_Civil || 'SOLTEIRO_SOLTEIRA';
+                if (document.getElementById('incNomeMae')) document.getElementById('incNomeMae').value = ben.Nome_Mae || '';
+                if (document.getElementById('incCartaoNacional')) document.getElementById('incCartaoNacional').value = ben.CartaoNacional || '';
+                if (document.getElementById('incCarteira')) document.getElementById('incCarteira').value = ben.CarteiraBeneficiario || '';
+                if (document.getElementById('incEmail')) document.getElementById('incEmail').value = ben.Email || '';
+                if (document.getElementById('incCelular')) document.getElementById('incCelular').value = ben.Celular || '';
+                if (document.getElementById('incLotacao')) document.getElementById('incLotacao').value = ben.Lotacao || '1';
+            }, 10);
+        }
+
+        function salvarBeneficiarioInclusao() {
+            const beneficiario = {
+                Nome: document.getElementById('incNome')?.value || '',
+                CPF: document.getElementById('incCPF')?.value || '',
+                CPFTitular: document.getElementById('incCPFTitular')?.value || '',
+                Data_Nascimento: document.getElementById('incDataNascimento')?.value || '',
+                Sexo: document.getElementById('incSexo')?.value || 'FEMININO',
+                Tipo_Dependente: document.getElementById('incTipoDependente')?.value || 'CONVENIADO',
+                Titular: document.getElementById('incTitular')?.value || 'NAO',
+                Acomodacao: document.getElementById('incAcomodacao')?.value || 'APARTAMENTO',
+                Odonto: document.getElementById('incOdonto')?.value || 'NAO',
+                Cumpre_Carencia: document.getElementById('incCumpreCarencia')?.value || 'SIM',
+                Estado_Civil: document.getElementById('incEstadoCivil')?.value || 'SOLTEIRO_SOLTEIRA',
+                Nome_Mae: document.getElementById('incNomeMae')?.value || '',
+                CartaoNacional: document.getElementById('incCartaoNacional')?.value || '',
+                CarteiraBeneficiario: document.getElementById('incCarteira')?.value || '',
+                Email: document.getElementById('incEmail')?.value || '',
+                Celular: document.getElementById('incCelular')?.value || '',
+                Lotacao: document.getElementById('incLotacao')?.value || '1'
+            };
+            
+            if (editIndexInclusao !== null) {
+                beneficiariosInclusao[editIndexInclusao] = beneficiario;
+            } else {
+                beneficiariosInclusao.push(beneficiario);
+            }
+            renderizarListaInclusao();
+            fecharModal('modalInclusao');
+        }
+
+        function removerBeneficiarioInclusao(idx) {
+            beneficiariosInclusao.splice(idx, 1);
+            renderizarListaInclusao();
+        }
+
+        // ==================== CANCELAMENTO ====================
+        function renderizarListaCancelamento() {
+            const container = document.getElementById('listaCancelamento');
+            if (!container) return;
+            
+            if (beneficiariosCancelamento.length === 0) {
+                container.innerHTML = '<div class="empty-message">Nenhum cancelamento adicionado</div>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            beneficiariosCancelamento.forEach((cancel, idx) => {
+                const div = document.createElement('div');
+                div.className = 'beneficiario-item';
+                div.innerHTML = `
+                    <div class="beneficiario-info">
+                        <strong>${idx + 1}</strong><br>
+                        🆔 Código: ${cancel.CodigoBeneficiario || '<span style="color:#999;">não informado</span>'}<br>
+                        👤 Nome: ${cancel.NomeBeneficiario || '<span style="color:#999;">não informado</span>'}<br>
+                        📌 Motivo: ${formatarMotivo(cancel.MotivoExclusao)}
+                    </div>
+                    <div>
+                        <button class="btn-edit" onclick="editarBeneficiarioCancelamento(${idx})">✏️</button>
+                        <button class="btn-remove" onclick="removerBeneficiarioCancelamento(${idx})">🗑️</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function formatarMotivo(motivo) {
+            const motivos = {
+                'A_PEDIDO': 'A pedido',
+                'FALECIMENTO_DO_BENEFICIARIO': 'Falecimento do beneficiário',
+                'FALECIMENTO_DO_TITULAR': 'Falecimento do titular'
+            };
+            return motivos[motivo] || motivo;
+        }
+
+        function abrirModalCancelamento() {
+            editIndexCancelamento = null;
+            const modalForm = document.getElementById('modalCancelamentoForm');
+            modalForm.innerHTML = `
+                <div class="form-group">
+                    <label>Código do Beneficiário (Carteira) *</label>
+                    <input type="text" id="canCodigo" placeholder="Código da carteirinha">
+                </div>
+                <div class="form-group">
+                    <label>Nome do Beneficiário</label>
+                    <input type="text" id="canNome">
+                </div>
+                <div class="form-group">
+                    <label>Motivo de Exclusão</label>
+                    <select id="canMotivo">
+                        <option value="A_PEDIDO">A pedido</option>
+                        <option value="FALECIMENTO_DO_BENEFICIARIO">Falecimento do beneficiário</option>
+                        <option value="FALECIMENTO_DO_TITULAR">Falecimento do titular</option>
+                    </select>
+                </div>
+            `;
+            document.getElementById('modalCancelamento').style.display = 'flex';
+        }
+
+        function editarBeneficiarioCancelamento(idx) {
+            editIndexCancelamento = idx;
+            const cancel = beneficiariosCancelamento[idx];
+            abrirModalCancelamento();
+            setTimeout(() => {
+                if (document.getElementById('canCodigo')) document.getElementById('canCodigo').value = cancel.CodigoBeneficiario || '';
+                if (document.getElementById('canNome')) document.getElementById('canNome').value = cancel.NomeBeneficiario || '';
+                if (document.getElementById('canMotivo')) document.getElementById('canMotivo').value = cancel.MotivoExclusao || 'A_PEDIDO';
+            }, 10);
+        }
+
+        function salvarBeneficiarioCancelamento() {
+            const cancelamento = {
+                CodigoBeneficiario: document.getElementById('canCodigo')?.value || '',
+                NomeBeneficiario: document.getElementById('canNome')?.value || '',
+                MotivoExclusao: document.getElementById('canMotivo')?.value || 'A_PEDIDO'
+            };
+            
+            if (editIndexCancelamento !== null) {
+                beneficiariosCancelamento[editIndexCancelamento] = cancelamento;
+            } else {
+                beneficiariosCancelamento.push(cancelamento);
+            }
+            renderizarListaCancelamento();
+            fecharModal('modalCancelamento');
+        }
+
+        function removerBeneficiarioCancelamento(idx) {
+            beneficiariosCancelamento.splice(idx, 1);
+            renderizarListaCancelamento();
+        }
+
+        function fecharModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        // ==================== GERAÇÃO DE XML ====================
+        function gerarXMLInclusao() {
+            const empresa = document.getElementById('empresaInclusao').value;
+            const contrato = document.getElementById('contratoInclusao').value;
+            
+            if (!empresa || !contrato) {
+                alert('Preencha Empresa e Contrato');
+                return;
+            }
+
+            const beneficiariosValidos = beneficiariosInclusao.filter(b => b.Nome && b.CPF);
+            if (beneficiariosValidos.length === 0) {
+                alert('Adicione pelo menos um beneficiário com Nome e CPF preenchidos');
+                return;
+            }
+
+            let xml = `<?xml version="1.0" encoding="utf-8"?>
+<RemessaLote>
+  <Empresa>${escapeHtml(empresa)}</Empresa>
+  <Contrato>${escapeHtml(contrato)}</Contrato>
+  <TipoLote>ADESAO</TipoLote>
+  <beneficiarios>
+`;
+
+            for (const ben of beneficiariosValidos) {
+                xml += `    <RemessaLoteBeneficiario>
+      <Acomodacao>${ben.Acomodacao || 'APARTAMENTO'}</Acomodacao>
+      <CPF>${ben.CPF || ''}</CPF>
+      <CPFTitular>${ben.CPFTitular || ''}</CPFTitular>
+      <Celular>${ben.Celular || ''}</Celular>
+      <Cumpre_Carencia>${ben.Cumpre_Carencia || 'SIM'}</Cumpre_Carencia>
+      <CarteiraBeneficiario>${ben.CarteiraBeneficiario || ''}</CarteiraBeneficiario>
+      <Data_Nascimento>${formatarDataXML(ben.Data_Nascimento)}</Data_Nascimento>
+      <Email>${ben.Email || ''}</Email>
+      <Estado_Civil>${ben.Estado_Civil || 'SOLTEIRO_SOLTEIRA'}</Estado_Civil>
+      <Lotacao>${ben.Lotacao || '1'}</Lotacao>
+      <Nome>${ben.Nome || ''}</Nome>
+      <Nome_Mae>${ben.Nome_Mae || ''}</Nome_Mae>
+      <Odonto>${ben.Odonto || 'NAO'}</Odonto>
+      <CartaoNacional>${ben.CartaoNacional || ''}</CartaoNacional>
+      <Sexo>${ben.Sexo || 'FEMININO'}</Sexo>
+      <Tipo_Dependente>${ben.Tipo_Dependente || 'CONVENIADO'}</Tipo_Dependente>
+      <Titular>${ben.Titular || 'NAO'}</Titular>
+    </RemessaLoteBeneficiario>
+`;
+            }
+
+            xml += `  </beneficiarios>
+</RemessaLote>`;
+
+            ultimoXML = xml;
+            ultimoTipo = 'inclusao';
+            document.getElementById('xmlPreviewContent').innerHTML = escapeHtml(xml);
+            alert('✅ XML de INCLUSÃO gerado com sucesso!');
+        }
+
+        function gerarXMLCancelamento() {
+            const empresa = document.getElementById('empresaCancelamento').value;
+            const contrato = document.getElementById('contratoCancelamento').value;
+            
+            if (!empresa || !contrato) {
+                alert('Preencha Empresa e Contrato');
+                return;
+            }
+
+            const cancelamentosValidos = beneficiariosCancelamento.filter(c => c.CodigoBeneficiario);
+            if (cancelamentosValidos.length === 0) {
+                alert('Adicione pelo menos um cancelamento com Código do Beneficiário');
+                return;
+            }
+
+            let xml = `<?xml version="1.0" encoding="utf-8"?>
+<RemessaLote>
+  <Empresa>${escapeHtml(empresa)}</Empresa>
+  <Contrato>${escapeHtml(contrato)}</Contrato>
+  <TipoLote>CANCELAMENTO</TipoLote>
+  <cancelamentos>
+`;
+
+            for (const cancel of cancelamentosValidos) {
+                xml += `    <RemessaLoteBeneficiarioCancelamento>
+      <CodigoBeneficiario>${escapeHtml(cancel.CodigoBeneficiario || '')}</CodigoBeneficiario>
+      <MotivoExclusao>${cancel.MotivoExclusao || 'A_PEDIDO'}</MotivoExclusao>
+      <NomeBeneficiario>${escapeHtml(cancel.NomeBeneficiario || '')}</NomeBeneficiario>
+    </RemessaLoteBeneficiarioCancelamento>
+`;
+            }
+
+            xml += `  </cancelamentos>
+</RemessaLote>`;
+
+            ultimoXML = xml;
+            ultimoTipo = 'cancelamento';
+            document.getElementById('xmlPreviewContent').innerHTML = escapeHtml(xml);
+            alert('✅ XML de CANCELAMENTO gerado com sucesso!');
+        }
+
+        function copiarXML() {
+            if (ultimoXML) {
+                navigator.clipboard.writeText(ultimoXML);
+                alert('XML copiado para a área de transferência!');
+            } else {
+                alert('Nenhum XML gerado ainda. Gere um XML primeiro.');
+            }
+        }
+
+        function baixarXML() {
+            if (ultimoXML) {
+                const blob = new Blob([ultimoXML], { type: 'application/xml' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `lote_${ultimoTipo}_${new Date().getTime()}.xml`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                alert('Arquivo XML baixado com sucesso!');
+            } else {
+                alert('Nenhum XML gerado ainda. Gere um XML primeiro.');
+            }
+        }
+
+        // Fechar modal ao clicar fora
+        window.onclick = function(event) {
+            if (event.target === document.getElementById('modalInclusao')) {
+                fecharModal('modalInclusao');
+            }
+            if (event.target === document.getElementById('modalCancelamento')) {
+                fecharModal('modalCancelamento');
+            }
+        }
+
+        // Inicialização com exemplos
+        renderizarListaInclusao();
+        renderizarListaCancelamento();
+    </script>
+</body>
+</html>
